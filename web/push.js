@@ -52,13 +52,28 @@
       .then(waitForActive);
   }
 
-  // Нажатие на уведомление: данные приходят либо в адресе (?fmg_push=…,
-  // приложение запущено нажатием), либо сообщением от service worker
-  // (приложение уже было открыто). Dart забирает их через takeTap/onTap.
+  // Нажатие на уведомление: данные приходят из Cache Storage (запись
+  // service worker'а), сообщением от него или в адресе (?fmg_push=…).
+  // Dart забирает их через takeTap/onTap; повтор по id отбрасывается.
+  var TAP_CACHE = 'fmg-push-tap';
+  var TAP_KEY = 'pending-tap';
   var pendingTap = null;
   var tapListener = null;
+  var handledIds = {};
 
-  function deliverTap(data) {
+  function deliverTap(tap) {
+    if (!tap) return;
+    // Старый формат (просто данные) — без id.
+    var id = tap.id || null;
+    var data = tap.data || tap;
+    if (id) {
+      if (handledIds[id]) return;
+      handledIds[id] = true;
+      // Запись больше не нужна — чтобы не открыть тот же экран снова.
+      if (window.caches) {
+        caches.open(TAP_CACHE).then(function (cache) { return cache.delete(TAP_KEY); }).catch(function () {});
+      }
+    }
     var json = JSON.stringify(data || {});
     if (tapListener) {
       tapListener(json);
@@ -67,17 +82,38 @@
     }
   }
 
+  function checkCachedTap() {
+    if (!window.caches) return;
+    caches.open(TAP_CACHE)
+      .then(function (cache) { return cache.match(TAP_KEY); })
+      .then(function (response) { return response ? response.json() : null; })
+      .then(function (tap) {
+        // Старше 10 минут — уже не актуально.
+        if (tap && tap.id && Date.now() - parseInt(tap.id, 10) < 10 * 60 * 1000) {
+          deliverTap(tap);
+        }
+      })
+      .catch(function () {});
+  }
+
   try {
     var params = new URLSearchParams(window.location.search);
     var fromUrl = params.get('fmg_push');
     if (fromUrl) {
-      pendingTap = fromUrl;
       params.delete('fmg_push');
       var query = params.toString();
       window.history.replaceState(null, '',
         window.location.pathname + (query ? '?' + query : '') + window.location.hash);
+      deliverTap(JSON.parse(fromUrl));
     }
   } catch (e) {}
+
+  checkCachedTap();
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') checkCachedTap();
+  });
+  window.addEventListener('focus', checkCachedTap);
+  window.addEventListener('pageshow', checkCachedTap);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {

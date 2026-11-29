@@ -33,22 +33,41 @@ self.addEventListener('push', function (event) {
   );
 });
 
+// Нажатие на уведомление. Данные для перехода (чат / заявка) передаём
+// приложению тремя путями — iPhone надёжно поддерживает не все:
+//   1) запись в Cache Storage (общий для всего сайта) — приложение читает
+//      её при запуске и каждый раз, когда снова становится видимым;
+//   2) сообщение открытому окну (postMessage);
+//   3) параметр ?fmg_push=… в адресе, если приложение запускается заново.
+// У записи есть id, поэтому один и тот же переход не выполнится дважды.
+var TAP_CACHE = 'fmg-push-tap';
+var TAP_KEY = 'pending-tap';
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var info = event.notification.data || {};
   var url = info.url || appUrl();
-  var push = info.push || {};
+  var tap = { id: Date.now() + '-' + Math.random().toString(36).slice(2), data: info.push || {} };
+
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (windows) {
-      // Приложение уже открыто — поднимаем его и говорим, что открыть.
-      for (var i = 0; i < windows.length; i++) {
-        if (windows[i].url.indexOf(url) === 0 && 'focus' in windows[i]) {
-          windows[i].postMessage({ fmgPushTap: push });
-          return windows[i].focus();
+    caches.open(TAP_CACHE)
+      .then(function (cache) {
+        return cache.put(TAP_KEY, new Response(JSON.stringify(tap), {
+          headers: { 'Content-Type': 'application/json' },
+        }));
+      })
+      .catch(function () {})
+      .then(function () {
+        return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      })
+      .then(function (windows) {
+        for (var i = 0; i < windows.length; i++) {
+          if (windows[i].url.indexOf(url) === 0 && 'focus' in windows[i]) {
+            try { windows[i].postMessage({ fmgPushTap: tap }); } catch (e) {}
+            return windows[i].focus();
+          }
         }
-      }
-      // Не открыто — запускаем с данными в адресе (их прочитает web/push.js).
-      return self.clients.openWindow(url + '?fmg_push=' + encodeURIComponent(JSON.stringify(push)));
-    })
+        return self.clients.openWindow(url + '?fmg_push=' + encodeURIComponent(JSON.stringify(tap)));
+      })
   );
 });
