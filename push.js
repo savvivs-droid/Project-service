@@ -108,12 +108,23 @@
     }
   } catch (e) {}
 
-  checkCachedTap();
+  // iPhone выводит приложение на экран раньше, чем service worker успевает
+  // записать данные нажатия, — поэтому после появления проверяем ещё
+  // несколько раз в течение ~5 секунд.
+  var pollTimers = [];
+  function checkSoon() {
+    pollTimers.forEach(clearTimeout);
+    pollTimers = [0, 400, 1000, 2000, 3500, 5000].map(function (delay) {
+      return setTimeout(checkCachedTap, delay);
+    });
+  }
+
+  checkSoon();
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') checkCachedTap();
+    if (document.visibilityState === 'visible') checkSoon();
   });
-  window.addEventListener('focus', checkCachedTap);
-  window.addEventListener('pageshow', checkCachedTap);
+  window.addEventListener('focus', checkSoon);
+  window.addEventListener('pageshow', checkSoon);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {
