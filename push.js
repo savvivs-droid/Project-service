@@ -61,8 +61,17 @@
   var tapListener = null;
   var handledIds = {};
 
-  function deliverTap(tap) {
+  // Журнал шагов (уходит в debug_events через Dart, см. DebugLog).
+  var logListener = null;
+  var logBuffer = [];
+  function log(event, details) {
+    var entry = JSON.stringify({ event: event, details: details == null ? null : String(details) });
+    if (logListener) logListener(entry); else logBuffer.push(entry);
+  }
+
+  function deliverTap(tap, source) {
     if (!tap) return;
+    log('js:tap', (source || '?') + ' id=' + (tap.id || '-') + ' listener=' + !!tapListener);
     // Старый формат (просто данные) — без id.
     var id = tap.id || null;
     var data = tap.data || tap;
@@ -90,8 +99,20 @@
       .then(function (tap) {
         // Старше 10 минут — уже не актуально.
         if (tap && tap.id && Date.now() - parseInt(tap.id, 10) < 10 * 60 * 1000) {
-          deliverTap(tap);
+          deliverTap(tap, 'cache');
         }
+      })
+      .catch(function (e) { log('js:cache-error', e); });
+    // Журнал service worker'а (он пишет его в тот же кэш).
+    caches.open(TAP_CACHE)
+      .then(function (cache) {
+        return cache.match('sw-log').then(function (response) {
+          if (!response) return;
+          return response.json().then(function (entries) {
+            cache.delete('sw-log');
+            (entries || []).forEach(function (e) { log('sw:' + e.event, e.details); });
+          });
+        });
       })
       .catch(function () {});
   }
@@ -104,7 +125,7 @@
       var query = params.toString();
       window.history.replaceState(null, '',
         window.location.pathname + (query ? '?' + query : '') + window.location.hash);
-      deliverTap(JSON.parse(fromUrl));
+      deliverTap(JSON.parse(fromUrl), 'url');
     }
   } catch (e) {}
 
@@ -120,15 +141,19 @@
   }
 
   checkSoon();
+  log('js:start', 'standalone=' + isStandalone() + ' sw=' + ('serviceWorker' in navigator));
   document.addEventListener('visibilitychange', function () {
-    if (document.visibilityState === 'visible') checkSoon();
+    if (document.visibilityState === 'visible') {
+      log('js:visible', null);
+      checkSoon();
+    }
   });
   window.addEventListener('focus', checkSoon);
   window.addEventListener('pageshow', checkSoon);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', function (event) {
-      if (event.data && event.data.fmgPushTap) deliverTap(event.data.fmgPushTap);
+      if (event.data && event.data.fmgPushTap) deliverTap(event.data.fmgPushTap, 'message');
     });
     if (navigator.serviceWorker.startMessages) navigator.serviceWorker.startMessages();
   }
@@ -142,6 +167,13 @@
 
     onTap: function (callback) {
       tapListener = callback;
+    },
+
+    onLog: function (callback) {
+      logListener = callback;
+      var buffered = logBuffer;
+      logBuffer = [];
+      buffered.forEach(function (entry) { callback(entry); });
     },
 
     // 'unsupported' | 'needs-install' | 'default' | 'granted' | 'denied'

@@ -43,31 +43,52 @@ self.addEventListener('push', function (event) {
 var TAP_CACHE = 'fmg-push-tap';
 var TAP_KEY = 'pending-tap';
 
+// Журнал шагов service worker'а — приложение заберёт его из кэша.
+function swLog(event, details) {
+  return caches.open(TAP_CACHE).then(function (cache) {
+    return cache.match('sw-log')
+      .then(function (r) { return r ? r.json() : []; })
+      .catch(function () { return []; })
+      .then(function (entries) {
+        entries.push({ event: event, details: details == null ? null : String(details) });
+        return cache.put('sw-log', new Response(JSON.stringify(entries.slice(-30))));
+      });
+  }).catch(function () {});
+}
+
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
   var info = event.notification.data || {};
   var url = info.url || appUrl();
   var tap = { id: Date.now() + '-' + Math.random().toString(36).slice(2), data: info.push || {} };
 
-  event.waitUntil(
-    caches.open(TAP_CACHE)
-      .then(function (cache) {
-        return cache.put(TAP_KEY, new Response(JSON.stringify(tap), {
-          headers: { 'Content-Type': 'application/json' },
-        }));
-      })
-      .catch(function () {})
-      .then(function () {
-        return self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-      })
-      .then(function (windows) {
-        for (var i = 0; i < windows.length; i++) {
-          if (windows[i].url.indexOf(url) === 0 && 'focus' in windows[i]) {
-            try { windows[i].postMessage({ fmgPushTap: tap }); } catch (e) {}
-            return windows[i].focus();
-          }
+  // Сначала сразу поднимаем/открываем приложение (браузер разрешает это
+  // только в первые мгновения после нажатия), запись данных — параллельно.
+  var saved = caches.open(TAP_CACHE)
+    .then(function (cache) {
+      return cache.put(TAP_KEY, new Response(JSON.stringify(tap), {
+        headers: { 'Content-Type': 'application/json' },
+      }));
+    })
+    .catch(function (e) { return swLog('cache-error', e); });
+
+  var shown = self.clients.matchAll({ type: 'window', includeUncontrolled: true })
+    .then(function (windows) {
+      var urls = windows.map(function (w) { return w.url; }).join(' ; ');
+      for (var i = 0; i < windows.length; i++) {
+        var win = windows[i];
+        if (win.url.indexOf(url) === 0 && 'focus' in win) {
+          try { win.postMessage({ fmgPushTap: tap }); } catch (e) {}
+          var focused = win.focus();
+          swLog('click-focus', tap.id + ' type=' + (tap.data.type || '') + ' windows=' + urls);
+          return focused;
         }
-        return self.clients.openWindow(url + '?fmg_push=' + encodeURIComponent(JSON.stringify(tap)));
-      })
-  );
+      }
+      var opened = self.clients.openWindow(url + '?fmg_push=' + encodeURIComponent(JSON.stringify(tap)));
+      swLog('click-open', tap.id + ' type=' + (tap.data.type || '') + ' windows=' + urls);
+      return opened;
+    })
+    .catch(function (e) { return swLog('click-error', e); });
+
+  event.waitUntil(Promise.all([saved, shown]));
 });
