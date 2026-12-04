@@ -856,4 +856,9 @@ class AppLocalizationsCs extends AppLocalizations {
 
   @override
   String get webPushDismissTooltip => 'Skrýt';
+
+  @override
+  String requestCreatedAt(String date) {
+    return 'Vytvořeno: $date';
+  }
 }

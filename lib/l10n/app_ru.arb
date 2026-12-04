@@ -1132,5 +1132,14 @@
   "webPushDismissTooltip": "Скрыть",
   "@webPushDismissTooltip": {
     "description": "Web push banner: hide"
+  },
+  "requestCreatedAt": "Создана: {date}",
+  "@requestCreatedAt": {
+    "description": "Request creation date and time",
+    "placeholders": {
+      "date": {
+        "type": "String"
+      }
+    }
   }
 }

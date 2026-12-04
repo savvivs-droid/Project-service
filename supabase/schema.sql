@@ -582,6 +582,15 @@ $$;
 --
 -- Администраторов эта регистрация не касается: их заводят вручную (раздел 7).
 
+-- Администраторы по приглашению: email здесь + "Add user" в Dashboard ->
+-- профиль администратора создаётся автоматически (см. handle_new_user).
+create table public.pending_admins (
+  email text primary key,
+  full_name text,
+  created_at timestamptz not null default now()
+);
+alter table public.pending_admins enable row level security;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -592,7 +601,25 @@ declare
   v_establishment_id uuid;
   v_establishment_name text;
   v_ico text;
+  v_admin public.pending_admins%rowtype;
 begin
+  -- Приглашённый администратор (см. pending_admins).
+  select * into v_admin
+  from public.pending_admins
+  where lower(email) = lower(new.email);
+
+  if found then
+    insert into public.profiles (id, full_name, phone, role)
+    values (
+      new.id,
+      coalesce(v_admin.full_name, new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
+      new.raw_user_meta_data ->> 'phone',
+      'admin'
+    );
+    delete from public.pending_admins where lower(email) = lower(new.email);
+    return new;
+  end if;
+
   v_establishment_name := new.raw_user_meta_data ->> 'new_establishment_name';
 
   if v_establishment_name is null then
@@ -826,3 +853,25 @@ $$;
 create trigger trg_set_status_changed_by
   before update on public.service_requests
   for each row execute function public.set_status_changed_by();
+
+-- =============================================================================
+-- 2. Журнал отладки: приложение пишет сюда шаги, которые иначе не
+--    увидеть (например, что происходит при нажатии на push на iPhone).
+--    Записывать может только сам пользователь про себя; читать из
+--    приложения нельзя (только SQL / Management API).
+create table public.debug_events (
+  id bigserial primary key,
+  created_at timestamptz not null default now(),
+  profile_id uuid default auth.uid() references public.profiles (id) on delete cascade,
+  event text not null,
+  details text
+);
+alter table public.debug_events enable row level security;
+
+create policy "Пользователь пишет свои события"
+  on public.debug_events for insert
+  to authenticated
+  with check (profile_id = auth.uid());
+
+grant insert on public.debug_events to authenticated;
+grant usage, select on sequence public.debug_events_id_seq to authenticated;

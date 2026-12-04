@@ -468,6 +468,11 @@ class _RequestCard extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: Theme.of(context).textTheme.bodySmall,
               ),
+              const SizedBox(height: 4),
+              Text(
+                context.l10n.requestCreatedAt(formatCreatedAt(request.createdAt)),
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
               if (request.scheduledAt != null) ...[
                 const SizedBox(height: 4),
                 Text(
@@ -707,4 +712,12 @@ String _formatDateTime(DateTime dateTime) {
   final hour = local.hour.toString().padLeft(2, '0');
   final minute = local.minute.toString().padLeft(2, '0');
   return '$day.$month, $hour:$minute';
+}
+
+/// Дата и время создания заявки: "18.11.2026, 21:40" (по времени телефона).
+String formatCreatedAt(DateTime dateTime) {
+  final local = dateTime.toLocal();
+  String two(int value) => value.toString().padLeft(2, '0');
+  return '${two(local.day)}.${two(local.month)}.${local.year}, '
+      '${two(local.hour)}:${two(local.minute)}';
 }

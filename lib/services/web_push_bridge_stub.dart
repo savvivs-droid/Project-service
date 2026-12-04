@@ -9,4 +9,6 @@ class WebPushBridge {
   static String? takeTap() => null;
 
   static void onTap(void Function(String json) callback) {}
+
+  static void onLog(void Function(String json) callback) {}
 }

@@ -858,4 +858,9 @@ class AppLocalizationsVi extends AppLocalizations {
 
   @override
   String get webPushDismissTooltip => 'Ẩn';
+
+  @override
+  String requestCreatedAt(String date) {
+    return 'Tạo lúc: $date';
+  }
 }

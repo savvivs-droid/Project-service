@@ -1703,6 +1703,12 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Skrýt'**
   String get webPushDismissTooltip;
+
+  /// Request creation date and time
+  ///
+  /// In cs, this message translates to:
+  /// **'Vytvořeno: {date}'**
+  String requestCreatedAt(String date);
 }
 
 class _AppLocalizationsDelegate

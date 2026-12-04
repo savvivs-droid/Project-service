@@ -9,6 +9,7 @@ import 'features/home/admin_request_detail_screen.dart';
 import 'features/home/client_request_detail_screen.dart';
 import 'features/home/request_chat_screen.dart';
 import 'l10n/generated/app_localizations.dart';
+import 'services/debug_log.dart';
 import 'services/push_notification_service.dart';
 import 'services/service_request_repository.dart';
 import 'services/supabase_service.dart';
@@ -63,7 +64,11 @@ class _ProjectServiceAppState extends State<ProjectServiceApp> {
 
   Future<void> _handleTap(Map<String, String> data) async {
     final requestId = data['requestId'];
-    if (requestId == null || !await _whenReady()) return;
+    DebugLog.event('dart:tap', 'type=${data['type']} request=$requestId');
+    if (requestId == null) return;
+    final ready = await _whenReady();
+    DebugLog.event('dart:ready', '$ready');
+    if (!ready) return;
 
     final type = data['type'];
     if (type == 'status' || type == 'new_request') {
@@ -74,6 +79,8 @@ class _ProjectServiceAppState extends State<ProjectServiceApp> {
     // Сообщение в чате.
     final title = data['title'];
     final otherPartyName = data['otherPartyName'];
+    DebugLog.event('dart:open-chat',
+        'title=${title != null} other=${otherPartyName != null} nav=${_navigatorKey.currentState != null}');
     if (title == null || otherPartyName == null) return;
     _navigatorKey.currentState?.push(
       MaterialPageRoute(
@@ -95,6 +102,7 @@ class _ProjectServiceAppState extends State<ProjectServiceApp> {
   }) async {
     try {
       final item = await ServiceRequestRepository().fetchById(requestId);
+      DebugLog.event('dart:open-detail', 'found=${item != null} admin=$asAdmin');
       if (item == null) return;
       _navigatorKey.currentState?.push(
         MaterialPageRoute(
@@ -104,7 +112,7 @@ class _ProjectServiceAppState extends State<ProjectServiceApp> {
         ),
       );
     } catch (error) {
-      debugPrint('Не удалось открыть заявку из уведомления: $error');
+      DebugLog.event('dart:open-detail-error', '$error');
     }
   }
 

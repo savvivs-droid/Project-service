@@ -10,6 +10,7 @@ import '../../models/service_request.dart';
 import '../../models/technician.dart';
 import '../../services/service_request_repository.dart';
 import '../../services/technician_repository.dart';
+import 'admin_home_screen.dart' show formatCreatedAt;
 import 'assign_visit_sheet.dart';
 import 'request_equipment_list.dart';
 import 'request_chat_screen.dart';
@@ -180,6 +181,20 @@ class _AdminRequestDetailScreenState extends State<AdminRequestDetailScreen> {
                   ),
                 ),
                 _StatusChip(status: request.status),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Row(
+              children: [
+                Icon(Icons.schedule,
+                    size: 16, color: Theme.of(context).colorScheme.onSurfaceVariant),
+                const SizedBox(width: 6),
+                Text(
+                  context.l10n.requestCreatedAt(formatCreatedAt(request.createdAt)),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                ),
               ],
             ),
             const SizedBox(height: 16),

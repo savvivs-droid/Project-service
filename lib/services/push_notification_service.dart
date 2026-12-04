@@ -9,6 +9,7 @@ import 'package:flutter/widgets.dart';
 import '../core/config/web_push_config.dart';
 import '../core/l10n/locale_controller.dart';
 import '../firebase_options.dart';
+import 'debug_log.dart';
 import 'device_token_repository.dart';
 import 'web_push_bridge.dart';
 
@@ -170,6 +171,12 @@ class PushNotificationService {
         } catch (_) {}
       }
 
+      WebPushBridge.onLog((json) {
+        try {
+          final entry = jsonDecode(json) as Map<String, dynamic>;
+          DebugLog.event('${entry['event']}', entry['details'] as String?);
+        } catch (_) {}
+      });
       final pending = WebPushBridge.takeTap();
       if (pending != null) addJson(pending);
       WebPushBridge.onTap(addJson);

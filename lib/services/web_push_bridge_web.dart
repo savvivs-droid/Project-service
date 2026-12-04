@@ -15,6 +15,9 @@ external JSString? _takeTap();
 @JS('fmgPush.onTap')
 external void _onTap(JSFunction callback);
 
+@JS('fmgPush.onLog')
+external void _onLog(JSFunction callback);
+
 /// Web Push в браузере — обёртка над window.fmgPush из web/push.js.
 /// Если скрипт не загрузился, всё молча считается "не поддерживается".
 class WebPushBridge {
@@ -61,6 +64,13 @@ class WebPushBridge {
   static void onTap(void Function(String json) callback) {
     try {
       _onTap(((JSString json) => callback(json.toDart)).toJS);
+    } catch (_) {}
+  }
+
+  /// Журнал шагов web/push.js и service worker'а (JSON {event, details}).
+  static void onLog(void Function(String json) callback) {
+    try {
+      _onLog(((JSString json) => callback(json.toDart)).toJS);
     } catch (_) {}
   }
 }

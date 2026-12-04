@@ -859,4 +859,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webPushDismissTooltip => 'Hide';
+
+  @override
+  String requestCreatedAt(String date) {
+    return 'Created: $date';
+  }
 }
