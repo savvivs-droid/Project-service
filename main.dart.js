@@ -36542,6 +36542,8 @@ case 1:return A.q(q,r)}})
 return A.r($async$b1i,r)},
 Dy(a,b){var s=b==null?"":b
 A.bam().$1("[debug] "+a+" "+s)
+s=B.d.n(a,"error")
+if(!s)return
 $.Dx.push(A.Z(["event",a,"details",b],t.N,t.T))
 if($.Dx.length>50)B.c.jn($.Dx,0)
 A.aii()},
