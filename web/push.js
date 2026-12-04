@@ -5,7 +5,11 @@
 // "push/"), чтобы не пересекаться с flutter_service_worker.js, который
 // при каждой загрузке снимает себя, чтобы не мешал кэш.
 (function () {
-  var SW_URL = 'push-sw.js';
+  // Версия в адресе service worker'а: при её смене браузер обязан
+  // установить новый код. Без этого iPhone неделями держал старую версию
+  // (без запоминания уведомлений). Меняйте при каждом изменении push-sw.js.
+  var SW_VERSION = '2026-12-04b';
+  var SW_URL = 'push-sw.js?v=' + SW_VERSION;
   var SW_SCOPE = 'push/';
 
   function isIos() {
@@ -48,7 +52,7 @@
 
   function register() {
     return navigator.serviceWorker
-      .register(SW_URL, { scope: SW_SCOPE })
+      .register(SW_URL, { scope: SW_SCOPE, updateViaCache: 'none' })
       .then(waitForActive);
   }
 
@@ -214,6 +218,20 @@
 
   checkSoon();
   log('js:start', 'standalone=' + isStandalone() + ' sw=' + ('serviceWorker' in navigator));
+
+  // Обновить service worker уведомлений, если на устройстве старая версия
+  // (разрешение уже дано — регистрация без нажатия допустима).
+  if ('serviceWorker' in navigator && window.Notification && Notification.permission === 'granted') {
+    navigator.serviceWorker.getRegistration(SW_SCOPE).then(function (reg) {
+      var active = reg && reg.active ? reg.active.scriptURL : 'none';
+      log('js:sw', 'active=' + active.split('/').pop());
+      if (active.indexOf('v=' + SW_VERSION) === -1) {
+        return register().then(function (r) {
+          log('js:sw-updated', (r.active ? r.active.scriptURL : '?').split('/').pop());
+        });
+      }
+    }).catch(function (e) { log('js:sw-error', e); });
+  }
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') {
       log('js:visible', null);
