@@ -38,8 +38,13 @@ class RequestMessageRepository {
         .from('request_messages')
         .stream(primaryKey: ['id'])
         .eq('request_id', requestId)
-        .order('created_at')
-        .map((rows) => rows.map(RequestMessage.fromJson).toList());
+        // ascending: true обязательно — у .stream() по умолчанию порядок
+        // обратный (новые первыми), и в чате новое сообщение оказывалось
+        // сверху. Плюс сортируем сами: Realtime может прислать новое
+        // сообщение не в том месте списка.
+        .order('created_at', ascending: true)
+        .map((rows) => rows.map(RequestMessage.fromJson).toList()
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt)));
   }
 
   Future<void> send({required String requestId, required String body}) {
