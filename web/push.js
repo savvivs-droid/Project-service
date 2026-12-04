@@ -69,8 +69,25 @@
     if (logListener) logListener(entry); else logBuffer.push(entry);
   }
 
+  var lastDeliveredAt = 0;
+  function forgetRecent(data) {
+    if (!window.caches || !data || !data.requestId) return;
+    var tag = data.type + '-' + data.requestId;
+    caches.open(TAP_CACHE).then(function (cache) {
+      return cache.match('recent-pushes')
+        .then(function (r) { return r ? r.json() : []; })
+        .then(function (list) {
+          return cache.put('recent-pushes', new Response(JSON.stringify(
+            list.filter(function (item) { return item.tag !== tag; }))));
+        });
+    }).catch(function () {});
+  }
+
   function deliverTap(tap, source) {
     if (!tap) return;
+    lastDeliveredAt = Date.now();
+    // Этот переход уже выполнен точным путём — запасной не должен повторить.
+    if (source !== 'recent') forgetRecent(tap.data || tap);
     log('js:tap', (source || '?') + ' id=' + (tap.id || '-') + ' listener=' + !!tapListener);
     // Старый формат (просто данные) — без id.
     var id = tap.id || null;
@@ -89,6 +106,57 @@
     } else {
       pendingTap = json;
     }
+  }
+
+  // Запасной путь (iPhone): недавнее уведомление, которого уже нет в
+  // Центре уведомлений, — значит, на него нажали (или смахнули).
+  var RECENT_KEY = 'recent-pushes';
+  var RECENT_WINDOW_MS = 30 * 60 * 1000;
+  var heuristicRunning = false;
+
+  function checkRecentPushes() {
+    if (!window.caches || !('serviceWorker' in navigator) || heuristicRunning) return;
+    heuristicRunning = true;
+    var cachePromise = caches.open(TAP_CACHE);
+    Promise.all([
+      cachePromise.then(function (cache) { return cache.match(RECENT_KEY); })
+        .then(function (r) { return r ? r.json() : []; }),
+      navigator.serviceWorker.getRegistration(SW_SCOPE)
+        .then(function (reg) {
+          if (!reg || !reg.getNotifications) return null;
+          return reg.getNotifications().then(function (list) {
+            return list.map(function (n) { return n.tag; });
+          });
+        })
+        .catch(function () { return null; }),
+    ]).then(function (results) {
+      var list = results[0] || [];
+      var shownTags = results[1];
+      var now = Date.now();
+      var gone = list.filter(function (item) {
+        if (now - item.at > RECENT_WINDOW_MS) return false;
+        // Без getNotifications считаем нажатым только совсем свежее.
+        if (shownTags === null) return now - item.at < 3 * 60 * 1000;
+        return shownTags.indexOf(item.tag) === -1;
+      });
+      log('js:recent', 'total=' + list.length + ' gone=' + gone.length +
+        ' shown=' + (shownTags === null ? 'n/a' : shownTags.length));
+      if (!gone.length) return;
+      var latest = gone[gone.length - 1];
+      var goneIds = gone.map(function (item) { return item.id; });
+      var rest = list.filter(function (item) {
+        return goneIds.indexOf(item.id) === -1 && now - item.at <= RECENT_WINDOW_MS;
+      });
+      return cachePromise.then(function (cache) {
+        return cache.put(RECENT_KEY, new Response(JSON.stringify(rest)));
+      }).then(function () {
+        deliverTap({ id: 'recent-' + latest.id, data: latest.data }, 'recent');
+      });
+    }).catch(function (e) {
+      log('js:recent-error', e);
+    }).then(function () {
+      heuristicRunning = false;
+    });
   }
 
   function checkCachedTap() {
@@ -138,6 +206,10 @@
     pollTimers = [0, 400, 1000, 2000, 3500, 5000].map(function (delay) {
       return setTimeout(checkCachedTap, delay);
     });
+    // Запасной путь — один раз, когда точный путь не сработал.
+    pollTimers.push(setTimeout(function () {
+      if (!lastDeliveredAt || Date.now() - lastDeliveredAt > 6000) checkRecentPushes();
+    }, 1500));
   }
 
   checkSoon();

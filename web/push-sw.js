@@ -21,17 +21,38 @@ self.addEventListener('push', function (event) {
   } catch (e) {
     data = { body: event.data ? event.data.text() : '' };
   }
-  event.waitUntil(
+  var tag = data.requestId ? data.type + '-' + data.requestId : 'fmg-' + Date.now();
+  event.waitUntil(Promise.all([
     self.registration.showNotification(data.title || 'FixMyGastro', {
       body: data.body || '',
       icon: new URL('../icons/Icon-192.png', self.registration.scope).href,
       badge: new URL('../icons/Icon-192.png', self.registration.scope).href,
-      tag: data.requestId ? data.type + '-' + data.requestId : undefined,
+      tag: tag,
       // Данные для перехода по нажатию: чат или карточка заявки.
       data: { url: appUrl(), push: data },
-    })
-  );
+    }),
+    rememberPush(tag, data),
+    swLog('push', tag),
+  ]));
 });
+
+// Последние уведомления — запасной путь для iPhone, где нажатие на
+// уведомление может не дойти до service worker'а: приложение при запуске
+// смотрит, какое из недавних уведомлений исчезло из Центра уведомлений
+// (значит, на него нажали), и открывает его экран. См. web/push.js.
+var RECENT_KEY = 'recent-pushes';
+function rememberPush(tag, data) {
+  return caches.open('fmg-push-tap').then(function (cache) {
+    return cache.match(RECENT_KEY)
+      .then(function (r) { return r ? r.json() : []; })
+      .catch(function () { return []; })
+      .then(function (list) {
+        list = list.filter(function (item) { return item.tag !== tag; });
+        list.push({ id: Date.now() + '-' + Math.random().toString(36).slice(2), tag: tag, data: data, at: Date.now() });
+        return cache.put(RECENT_KEY, new Response(JSON.stringify(list.slice(-15))));
+      });
+  }).catch(function () {});
+}
 
 // Нажатие на уведомление. Данные для перехода (чат / заявка) передаём
 // приложению тремя путями — iPhone надёжно поддерживает не все:
@@ -58,6 +79,7 @@ function swLog(event, details) {
 
 self.addEventListener('notificationclick', function (event) {
   event.notification.close();
+  swLog('click', event.notification.tag);
   var info = event.notification.data || {};
   var url = info.url || appUrl();
   var tap = { id: Date.now() + '-' + Math.random().toString(36).slice(2), data: info.push || {} };
