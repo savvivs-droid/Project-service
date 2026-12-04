@@ -99,6 +99,7 @@
     if (id) {
       if (handledIds[id]) return;
       handledIds[id] = true;
+      log('js:tap', (source || '?') + ' id=' + id + ' listener=' + !!tapListener);
       // Запись больше не нужна — чтобы не открыть тот же экран снова.
       if (window.caches) {
         caches.open(TAP_CACHE).then(function (cache) { return cache.delete(TAP_KEY); }).catch(function () {});
@@ -210,10 +211,12 @@
     pollTimers = [0, 400, 1000, 2000, 3500, 5000].map(function (delay) {
       return setTimeout(checkCachedTap, delay);
     });
-    // Запасной путь — один раз, когда точный путь не сработал.
-    pollTimers.push(setTimeout(function () {
-      if (!lastDeliveredAt || Date.now() - lastDeliveredAt > 6000) checkRecentPushes();
-    }, 1500));
+    // Запасной путь (checkRecentPushes) отключён: после обновления
+    // service worker'а нажатие на iPhone доходит точным путём, а запасной
+    // мог открыть экран смахнутого уведомления. Включить — раскомментировать.
+    // pollTimers.push(setTimeout(function () {
+    //   if (!lastDeliveredAt || Date.now() - lastDeliveredAt > 6000) checkRecentPushes();
+    // }, 1500));
   }
 
   checkSoon();

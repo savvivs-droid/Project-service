@@ -8,10 +8,16 @@ import 'supabase_service.dart';
 class DebugLog {
   DebugLog._();
 
+  /// Запись в базу включается на время расследования проблем (например,
+  /// переход по нажатию на push на iPhone). Сейчас выключена — пишутся
+  /// только ошибки (события с "error" в названии).
+  static const bool enabled = false;
+
   static final _pending = <Map<String, String?>>[];
 
   static void event(String name, [String? details]) {
     debugPrint('[debug] $name ${details ?? ''}');
+    if (!enabled && !name.contains('error')) return;
     _pending.add({'event': name, 'details': details});
     if (_pending.length > 50) _pending.removeAt(0);
     _flush();
