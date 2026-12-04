@@ -5,3 +5,4 @@ from public.debug_events d left join public.profiles p on p.id = d.profile_id
 order by d.id desc
 limit 60;
 -- run 1796418451
+-- run 1796419165
