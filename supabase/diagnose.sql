@@ -1,7 +1,6 @@
--- Что unread_message_request_ids() возвращает администратору + её текущее определение.
-select set_config('request.jwt.claims',
-  json_build_object('sub', (select id from public.profiles where role = 'admin' limit 1), 'role', 'authenticated')::text,
-  true);
-select 'unread' as k, u::text as v from public.unread_message_request_ids() u
+-- Текущее определение handle_new_user и есть ли уже пользователь info@.
+select 'def' as k, pg_get_functiondef('public.handle_new_user'::regproc) as v
 union all
-select 'def', pg_get_functiondef('public.unread_message_request_ids'::regproc);
+select 'user', coalesce((select u.id::text || ' / profile: ' || coalesce(p.role::text, 'none')
+  from auth.users u left join public.profiles p on p.id = u.id
+  where lower(u.email) = 'info@fixmygastro.cz'), 'not found');
