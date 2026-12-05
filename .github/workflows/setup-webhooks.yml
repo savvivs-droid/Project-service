@@ -1,5 +1,7 @@
-# Создаёт вебхук базы "request-notifications": INSERT/UPDATE в
-# public.service_requests -> Edge Function send-request-notification
+# Создаёт вебхуки базы -> Edge Function send-request-notification:
+#   request-notifications: INSERT/UPDATE в public.service_requests;
+#   registration-notifications: новая регистрация / смена статуса
+#   подтверждения в public.profiles.
 # (то же самое, что Database -> Webhooks -> Create в Dashboard).
 # Идемпотентно: можно запускать сколько угодно раз.
 name: Setup DB webhooks
@@ -9,6 +11,7 @@ on:
     branches: [claude/nothing-appeared-dty6dt]
     paths:
       - '.github/workflows/setup-webhooks.yml'
+      - 'supabase/migrations/0009_registration_approval.sql'
   workflow_dispatch:
 
 env:
@@ -47,6 +50,11 @@ jobs:
           SQL="drop trigger if exists \"request-notifications\" on public.service_requests;
           create trigger \"request-notifications\"
             after insert or update on public.service_requests
+            for each row execute function supabase_functions.http_request(
+              '$URL', 'POST', '$HEADERS', '{}', '5000');
+          drop trigger if exists \"registration-notifications\" on public.profiles;
+          create trigger \"registration-notifications\"
+            after insert or update of approval_status on public.profiles
             for each row execute function supabase_functions.http_request(
               '$URL', 'POST', '$HEADERS', '{}', '5000');"
 
