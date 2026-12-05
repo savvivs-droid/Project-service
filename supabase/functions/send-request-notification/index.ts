@@ -624,8 +624,97 @@ async function notifyClientAboutStatus(
   return json({ event, ...result });
 }
 
+// --- Регистрации клиентов (таблица profiles) ---------------------------
+
+const NEW_REGISTRATION_TEXT: Record<Locale, (name: string) => string> = {
+  cs: (n) => `Nová registrace čeká na schválení: ${n}`,
+  en: (n) => `New registration awaiting approval: ${n}`,
+  ru: (n) => `Новая регистрация ждёт подтверждения: ${n}`,
+  vi: (n) => `Đăng ký mới chờ duyệt: ${n}`,
+};
+
+const APPROVED_TEXT: Record<Locale, string> = {
+  cs: "Vaše registrace byla schválena. Můžete začít používat aplikaci.",
+  en: "Your registration has been approved. You can start using the app.",
+  ru: "Ваша регистрация подтверждена. Можно пользоваться приложением.",
+  vi: "Đăng ký của bạn đã được duyệt. Bạn có thể bắt đầu sử dụng ứng dụng.",
+};
+
+interface ProfileRow {
+  id: string;
+  full_name: string | null;
+  role: string;
+  establishment_id: string | null;
+  approval_status: string;
+}
+
+async function tokensFor(profileIds: string[]): Promise<TokenRow[]> {
+  if (profileIds.length === 0) return [];
+  const { data, error } = await supabase
+    .from("device_tokens")
+    .select("token, locale, platform")
+    .in("profile_id", profileIds);
+  if (error) {
+    console.error("device_tokens lookup failed", error);
+    return [];
+  }
+  return data ?? [];
+}
+
+async function handleProfileChange(
+  type: string,
+  record: ProfileRow,
+  old: ProfileRow | null,
+): Promise<Response> {
+  if (record.role !== "client") return new Response("not a client", { status: 200 });
+
+  // Новая регистрация -> всем администраторам.
+  if (type === "INSERT" && record.approval_status === "pending") {
+    const { data: admins } = await supabase.from("profiles").select("id").eq("role", "admin");
+    const tokenRows = await tokensFor((admins ?? []).map((a) => a.id));
+    if (tokenRows.length === 0) return new Response("no device tokens", { status: 200 });
+    const establishment = record.establishment_id
+      ? await establishmentName(record.establishment_id)
+      : "FixMyGastro";
+    const name = record.full_name ? `${record.full_name} (${establishment})` : establishment;
+    const result = await sendLocalized(
+      tokenRows,
+      "FixMyGastro",
+      (locale) => NEW_REGISTRATION_TEXT[locale](name),
+      { type: "registration" },
+    );
+    return json({ event: "registration", ...result });
+  }
+
+  // Регистрацию подтвердили -> самому клиенту.
+  if (
+    type === "UPDATE" && old && old.approval_status !== "approved" &&
+    record.approval_status === "approved"
+  ) {
+    const tokenRows = await tokensFor([record.id]);
+    if (tokenRows.length === 0) return new Response("no device tokens", { status: 200 });
+    const result = await sendLocalized(
+      tokenRows,
+      "FixMyGastro",
+      (locale) => APPROVED_TEXT[locale],
+      { type: "approved" },
+    );
+    return json({ event: "approved", ...result });
+  }
+
+  return new Response("nothing to notify", { status: 200 });
+}
+
 Deno.serve(async (req) => {
-  const payload = (await req.json()) as WebhookPayload;
+  const payload = (await req.json()) as WebhookPayload & { table?: string };
+  if (payload.table === "profiles") {
+    return handleProfileChange(
+      payload.type,
+      payload.record as unknown as ProfileRow,
+      (payload.old_record ?? null) as unknown as ProfileRow | null,
+    );
+  }
+
   const { record, old_record: old } = payload;
   if (!record) return new Response("no record", { status: 200 });
 
