@@ -1141,5 +1141,65 @@
         "type": "String"
       }
     }
+  },
+  "pendingApprovalTitle": "Registrace čeká na schválení",
+  "@pendingApprovalTitle": {
+    "description": "Pending approval screen title"
+  },
+  "pendingApprovalText": "Děkujeme za registraci! Váš účet nyní zkontrolujeme. Jakmile ho schválíme, budete moci aplikaci používat.",
+  "@pendingApprovalText": {
+    "description": "Pending approval screen text"
+  },
+  "pendingApprovalCheck": "Zkontrolovat znovu",
+  "@pendingApprovalCheck": {
+    "description": "Pending approval: check again button"
+  },
+  "pendingApprovalStillWaiting": "Registrace zatím čeká na schválení",
+  "@pendingApprovalStillWaiting": {
+    "description": "Pending approval: still waiting snackbar"
+  },
+  "registrationRejectedTitle": "Registrace nebyla schválena",
+  "@registrationRejectedTitle": {
+    "description": "Rejected registration title"
+  },
+  "registrationRejectedText": "Pro více informací nás prosím kontaktujte.",
+  "@registrationRejectedText": {
+    "description": "Rejected registration text"
+  },
+  "callUsButton": "Zavolat nám",
+  "@callUsButton": {
+    "description": "Call us button"
+  },
+  "signOutButton": "Odhlásit se",
+  "@signOutButton": {
+    "description": "Sign out button"
+  },
+  "pendingRegistrationsTitle": "Čekají na schválení",
+  "@pendingRegistrationsTitle": {
+    "description": "Admin: pending registrations section"
+  },
+  "approveButton": "Schválit",
+  "@approveButton": {
+    "description": "Admin: approve registration"
+  },
+  "rejectButton": "Zamítnout",
+  "@rejectButton": {
+    "description": "Admin: reject registration"
+  },
+  "rejectRegistrationConfirm": "Opravdu zamítnout tuto registraci?",
+  "@rejectRegistrationConfirm": {
+    "description": "Admin: reject confirm"
+  },
+  "registrationApprovedSnack": "Registrace schválena",
+  "@registrationApprovedSnack": {
+    "description": "Admin: approved snackbar"
+  },
+  "registrationRejectedSnack": "Registrace zamítnuta",
+  "@registrationRejectedSnack": {
+    "description": "Admin: rejected snackbar"
+  },
+  "registrationActionError": "Akci se nepodařilo provést",
+  "@registrationActionError": {
+    "description": "Admin: approve/reject error"
   }
 }

@@ -1141,5 +1141,65 @@
         "type": "String"
       }
     }
+  },
+  "pendingApprovalTitle": "Регистрация ждёт подтверждения",
+  "@pendingApprovalTitle": {
+    "description": "Pending approval screen title"
+  },
+  "pendingApprovalText": "Спасибо за регистрацию! Мы проверим ваш аккаунт. Как только подтвердим, вы сможете пользоваться приложением.",
+  "@pendingApprovalText": {
+    "description": "Pending approval screen text"
+  },
+  "pendingApprovalCheck": "Проверить снова",
+  "@pendingApprovalCheck": {
+    "description": "Pending approval: check again button"
+  },
+  "pendingApprovalStillWaiting": "Регистрация пока ждёт подтверждения",
+  "@pendingApprovalStillWaiting": {
+    "description": "Pending approval: still waiting snackbar"
+  },
+  "registrationRejectedTitle": "Регистрация отклонена",
+  "@registrationRejectedTitle": {
+    "description": "Rejected registration title"
+  },
+  "registrationRejectedText": "Пожалуйста, свяжитесь с нами для уточнения.",
+  "@registrationRejectedText": {
+    "description": "Rejected registration text"
+  },
+  "callUsButton": "Позвонить нам",
+  "@callUsButton": {
+    "description": "Call us button"
+  },
+  "signOutButton": "Выйти",
+  "@signOutButton": {
+    "description": "Sign out button"
+  },
+  "pendingRegistrationsTitle": "Ждут подтверждения",
+  "@pendingRegistrationsTitle": {
+    "description": "Admin: pending registrations section"
+  },
+  "approveButton": "Подтвердить",
+  "@approveButton": {
+    "description": "Admin: approve registration"
+  },
+  "rejectButton": "Отклонить",
+  "@rejectButton": {
+    "description": "Admin: reject registration"
+  },
+  "rejectRegistrationConfirm": "Отклонить эту регистрацию?",
+  "@rejectRegistrationConfirm": {
+    "description": "Admin: reject confirm"
+  },
+  "registrationApprovedSnack": "Регистрация подтверждена",
+  "@registrationApprovedSnack": {
+    "description": "Admin: approved snackbar"
+  },
+  "registrationRejectedSnack": "Регистрация отклонена",
+  "@registrationRejectedSnack": {
+    "description": "Admin: rejected snackbar"
+  },
+  "registrationActionError": "Не удалось выполнить действие",
+  "@registrationActionError": {
+    "description": "Admin: approve/reject error"
   }
 }

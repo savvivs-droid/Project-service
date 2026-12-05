@@ -1141,5 +1141,65 @@
         "type": "String"
       }
     }
+  },
+  "pendingApprovalTitle": "Đăng ký đang chờ duyệt",
+  "@pendingApprovalTitle": {
+    "description": "Pending approval screen title"
+  },
+  "pendingApprovalText": "Cảm ơn bạn đã đăng ký! Chúng tôi sẽ kiểm tra tài khoản của bạn. Sau khi được duyệt, bạn có thể bắt đầu sử dụng ứng dụng.",
+  "@pendingApprovalText": {
+    "description": "Pending approval screen text"
+  },
+  "pendingApprovalCheck": "Kiểm tra lại",
+  "@pendingApprovalCheck": {
+    "description": "Pending approval: check again button"
+  },
+  "pendingApprovalStillWaiting": "Đăng ký vẫn đang chờ duyệt",
+  "@pendingApprovalStillWaiting": {
+    "description": "Pending approval: still waiting snackbar"
+  },
+  "registrationRejectedTitle": "Đăng ký không được duyệt",
+  "@registrationRejectedTitle": {
+    "description": "Rejected registration title"
+  },
+  "registrationRejectedText": "Vui lòng liên hệ với chúng tôi để biết thêm thông tin.",
+  "@registrationRejectedText": {
+    "description": "Rejected registration text"
+  },
+  "callUsButton": "Gọi cho chúng tôi",
+  "@callUsButton": {
+    "description": "Call us button"
+  },
+  "signOutButton": "Đăng xuất",
+  "@signOutButton": {
+    "description": "Sign out button"
+  },
+  "pendingRegistrationsTitle": "Chờ duyệt",
+  "@pendingRegistrationsTitle": {
+    "description": "Admin: pending registrations section"
+  },
+  "approveButton": "Duyệt",
+  "@approveButton": {
+    "description": "Admin: approve registration"
+  },
+  "rejectButton": "Từ chối",
+  "@rejectButton": {
+    "description": "Admin: reject registration"
+  },
+  "rejectRegistrationConfirm": "Từ chối đăng ký này?",
+  "@rejectRegistrationConfirm": {
+    "description": "Admin: reject confirm"
+  },
+  "registrationApprovedSnack": "Đã duyệt đăng ký",
+  "@registrationApprovedSnack": {
+    "description": "Admin: approved snackbar"
+  },
+  "registrationRejectedSnack": "Đã từ chối đăng ký",
+  "@registrationRejectedSnack": {
+    "description": "Admin: rejected snackbar"
+  },
+  "registrationActionError": "Không thực hiện được thao tác",
+  "@registrationActionError": {
+    "description": "Admin: approve/reject error"
   }
 }

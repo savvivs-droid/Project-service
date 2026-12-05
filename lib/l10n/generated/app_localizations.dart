@@ -1709,6 +1709,96 @@ abstract class AppLocalizations {
   /// In cs, this message translates to:
   /// **'Vytvořeno: {date}'**
   String requestCreatedAt(String date);
+
+  /// Pending approval screen title
+  ///
+  /// In cs, this message translates to:
+  /// **'Registrace čeká na schválení'**
+  String get pendingApprovalTitle;
+
+  /// Pending approval screen text
+  ///
+  /// In cs, this message translates to:
+  /// **'Děkujeme za registraci! Váš účet nyní zkontrolujeme. Jakmile ho schválíme, budete moci aplikaci používat.'**
+  String get pendingApprovalText;
+
+  /// Pending approval: check again button
+  ///
+  /// In cs, this message translates to:
+  /// **'Zkontrolovat znovu'**
+  String get pendingApprovalCheck;
+
+  /// Pending approval: still waiting snackbar
+  ///
+  /// In cs, this message translates to:
+  /// **'Registrace zatím čeká na schválení'**
+  String get pendingApprovalStillWaiting;
+
+  /// Rejected registration title
+  ///
+  /// In cs, this message translates to:
+  /// **'Registrace nebyla schválena'**
+  String get registrationRejectedTitle;
+
+  /// Rejected registration text
+  ///
+  /// In cs, this message translates to:
+  /// **'Pro více informací nás prosím kontaktujte.'**
+  String get registrationRejectedText;
+
+  /// Call us button
+  ///
+  /// In cs, this message translates to:
+  /// **'Zavolat nám'**
+  String get callUsButton;
+
+  /// Sign out button
+  ///
+  /// In cs, this message translates to:
+  /// **'Odhlásit se'**
+  String get signOutButton;
+
+  /// Admin: pending registrations section
+  ///
+  /// In cs, this message translates to:
+  /// **'Čekají na schválení'**
+  String get pendingRegistrationsTitle;
+
+  /// Admin: approve registration
+  ///
+  /// In cs, this message translates to:
+  /// **'Schválit'**
+  String get approveButton;
+
+  /// Admin: reject registration
+  ///
+  /// In cs, this message translates to:
+  /// **'Zamítnout'**
+  String get rejectButton;
+
+  /// Admin: reject confirm
+  ///
+  /// In cs, this message translates to:
+  /// **'Opravdu zamítnout tuto registraci?'**
+  String get rejectRegistrationConfirm;
+
+  /// Admin: approved snackbar
+  ///
+  /// In cs, this message translates to:
+  /// **'Registrace schválena'**
+  String get registrationApprovedSnack;
+
+  /// Admin: rejected snackbar
+  ///
+  /// In cs, this message translates to:
+  /// **'Registrace zamítnuta'**
+  String get registrationRejectedSnack;
+
+  /// Admin: approve/reject error
+  ///
+  /// In cs, this message translates to:
+  /// **'Akci se nepodařilo provést'**
+  String get registrationActionError;
 }
 
 class _AppLocalizationsDelegate

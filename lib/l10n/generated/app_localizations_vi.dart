@@ -863,4 +863,49 @@ class AppLocalizationsVi extends AppLocalizations {
   String requestCreatedAt(String date) {
     return 'Tạo lúc: $date';
   }
+
+  @override
+  String get pendingApprovalTitle => 'Đăng ký đang chờ duyệt';
+
+  @override
+  String get pendingApprovalText => 'Cảm ơn bạn đã đăng ký! Chúng tôi sẽ kiểm tra tài khoản của bạn. Sau khi được duyệt, bạn có thể bắt đầu sử dụng ứng dụng.';
+
+  @override
+  String get pendingApprovalCheck => 'Kiểm tra lại';
+
+  @override
+  String get pendingApprovalStillWaiting => 'Đăng ký vẫn đang chờ duyệt';
+
+  @override
+  String get registrationRejectedTitle => 'Đăng ký không được duyệt';
+
+  @override
+  String get registrationRejectedText => 'Vui lòng liên hệ với chúng tôi để biết thêm thông tin.';
+
+  @override
+  String get callUsButton => 'Gọi cho chúng tôi';
+
+  @override
+  String get signOutButton => 'Đăng xuất';
+
+  @override
+  String get pendingRegistrationsTitle => 'Chờ duyệt';
+
+  @override
+  String get approveButton => 'Duyệt';
+
+  @override
+  String get rejectButton => 'Từ chối';
+
+  @override
+  String get rejectRegistrationConfirm => 'Từ chối đăng ký này?';
+
+  @override
+  String get registrationApprovedSnack => 'Đã duyệt đăng ký';
+
+  @override
+  String get registrationRejectedSnack => 'Đã từ chối đăng ký';
+
+  @override
+  String get registrationActionError => 'Không thực hiện được thao tác';
 }

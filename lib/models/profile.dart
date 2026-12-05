@@ -10,6 +10,12 @@ class Profile {
   final String? establishmentId;
   final DateTime createdAt;
 
+  /// Подтверждение регистрации администратором: 'pending' | 'approved' |
+  /// 'rejected'. Клиент попадает в личный кабинет только после approved.
+  final String approvalStatus;
+
+  bool get isApproved => approvalStatus == 'approved';
+
   const Profile({
     required this.id,
     required this.role,
@@ -17,6 +23,7 @@ class Profile {
     this.fullName,
     this.phone,
     this.establishmentId,
+    this.approvalStatus = 'approved',
   });
 
   factory Profile.fromJson(Map<String, dynamic> json) {
@@ -27,6 +34,7 @@ class Profile {
       role: UserRoleX.fromValue(json['role'] as String),
       establishmentId: json['establishment_id'] as String?,
       createdAt: DateTime.parse(json['created_at'] as String),
+      approvalStatus: json['approval_status'] as String? ?? 'approved',
     );
   }
 }

@@ -864,4 +864,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String requestCreatedAt(String date) {
     return 'Created: $date';
   }
+
+  @override
+  String get pendingApprovalTitle => 'Registration awaiting approval';
+
+  @override
+  String get pendingApprovalText => 'Thank you for registering! We will now review your account. Once it is approved, you can start using the app.';
+
+  @override
+  String get pendingApprovalCheck => 'Check again';
+
+  @override
+  String get pendingApprovalStillWaiting => 'Your registration is still awaiting approval';
+
+  @override
+  String get registrationRejectedTitle => 'Registration was not approved';
+
+  @override
+  String get registrationRejectedText => 'Please contact us for more information.';
+
+  @override
+  String get callUsButton => 'Call us';
+
+  @override
+  String get signOutButton => 'Sign out';
+
+  @override
+  String get pendingRegistrationsTitle => 'Awaiting approval';
+
+  @override
+  String get approveButton => 'Approve';
+
+  @override
+  String get rejectButton => 'Reject';
+
+  @override
+  String get rejectRegistrationConfirm => 'Reject this registration?';
+
+  @override
+  String get registrationApprovedSnack => 'Registration approved';
+
+  @override
+  String get registrationRejectedSnack => 'Registration rejected';
+
+  @override
+  String get registrationActionError => 'The action could not be completed';
 }

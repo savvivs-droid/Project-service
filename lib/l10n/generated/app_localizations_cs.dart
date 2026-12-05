@@ -861,4 +861,49 @@ class AppLocalizationsCs extends AppLocalizations {
   String requestCreatedAt(String date) {
     return 'Vytvořeno: $date';
   }
+
+  @override
+  String get pendingApprovalTitle => 'Registrace čeká na schválení';
+
+  @override
+  String get pendingApprovalText => 'Děkujeme za registraci! Váš účet nyní zkontrolujeme. Jakmile ho schválíme, budete moci aplikaci používat.';
+
+  @override
+  String get pendingApprovalCheck => 'Zkontrolovat znovu';
+
+  @override
+  String get pendingApprovalStillWaiting => 'Registrace zatím čeká na schválení';
+
+  @override
+  String get registrationRejectedTitle => 'Registrace nebyla schválena';
+
+  @override
+  String get registrationRejectedText => 'Pro více informací nás prosím kontaktujte.';
+
+  @override
+  String get callUsButton => 'Zavolat nám';
+
+  @override
+  String get signOutButton => 'Odhlásit se';
+
+  @override
+  String get pendingRegistrationsTitle => 'Čekají na schválení';
+
+  @override
+  String get approveButton => 'Schválit';
+
+  @override
+  String get rejectButton => 'Zamítnout';
+
+  @override
+  String get rejectRegistrationConfirm => 'Opravdu zamítnout tuto registraci?';
+
+  @override
+  String get registrationApprovedSnack => 'Registrace schválena';
+
+  @override
+  String get registrationRejectedSnack => 'Registrace zamítnuta';
+
+  @override
+  String get registrationActionError => 'Akci se nepodařilo provést';
 }

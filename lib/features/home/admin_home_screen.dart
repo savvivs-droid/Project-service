@@ -14,6 +14,7 @@ import '../../models/establishment.dart';
 import '../../models/profile.dart';
 import '../../services/auth_repository.dart';
 import '../../services/establishment_repository.dart';
+import '../../services/registration_repository.dart';
 import '../../services/push_notification_service.dart';
 import '../../services/request_message_repository.dart';
 import '../../services/service_request_repository.dart';
@@ -54,6 +55,17 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
         if (mounted) setState(() => _unread = unread);
       },
     );
+    _loadPendingCount();
+  }
+
+  // Сколько регистраций ждёт подтверждения — точка на вкладке "Клиенты".
+  int _pendingRegistrations = 0;
+
+  Future<void> _loadPendingCount() async {
+    try {
+      final pending = await RegistrationRepository().fetchPending();
+      if (mounted) setState(() => _pendingRegistrations = pending.length);
+    } catch (_) {}
   }
 
   @override
@@ -111,6 +123,7 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
           if (index == _plannerTabIndex && index != _tabIndex) {
             _plannerKey.currentState?.reload();
           }
+          _loadPendingCount();
           setState(() => _tabIndex = index);
         },
         destinations: [
@@ -142,8 +155,16 @@ class _AdminHomeScreenState extends State<AdminHomeScreen> {
             label: l10n.navDone,
           ),
           NavigationDestination(
-            icon: const Icon(Icons.storefront_outlined),
-            selectedIcon: const Icon(Icons.storefront),
+            icon: Badge(
+              isLabelVisible: _pendingRegistrations > 0,
+              label: Text('$_pendingRegistrations'),
+              child: const Icon(Icons.storefront_outlined),
+            ),
+            selectedIcon: Badge(
+              isLabelVisible: _pendingRegistrations > 0,
+              label: Text('$_pendingRegistrations'),
+              child: const Icon(Icons.storefront),
+            ),
             label: l10n.adminHomeClientsTab,
           ),
           NavigationDestination(
@@ -258,7 +279,9 @@ class _RequestsTabState extends State<_RequestsTab> {
                 return RefreshIndicator(
                   onRefresh: _refresh,
                   child: ListView(
+                    padding: const EdgeInsets.all(16),
                     children: [
+                      _pendingSection,
                       Padding(
                         padding: const EdgeInsets.all(32),
                         child: Center(
@@ -498,6 +521,8 @@ class _ClientsTab extends StatefulWidget {
 
 class _ClientsTabState extends State<_ClientsTab> {
   final _repository = EstablishmentRepository();
+  // Ключ пересоздаёт блок новых регистраций при обновлении списка.
+  int _pendingReloads = 0;
   final _searchController = TextEditingController();
   late Future<List<Establishment>> _establishmentsFuture;
   String _query = '';
@@ -516,9 +541,17 @@ class _ClientsTabState extends State<_ClientsTab> {
 
   Future<void> _refresh() async {
     final future = _repository.fetchAllForAdmin();
-    setState(() => _establishmentsFuture = future);
+    setState(() {
+      _establishmentsFuture = future;
+      _pendingReloads++;
+    });
     await future;
   }
+
+  Widget get _pendingSection => _PendingRegistrations(
+        key: ValueKey(_pendingReloads),
+        onChanged: _refresh,
+      );
 
   bool _matchesQuery(Establishment establishment) {
     if (_query.isEmpty) return true;
@@ -572,7 +605,9 @@ class _ClientsTabState extends State<_ClientsTab> {
                 return RefreshIndicator(
                   onRefresh: _refresh,
                   child: ListView(
+                    padding: const EdgeInsets.all(16),
                     children: [
+                      _pendingSection,
                       Padding(
                         padding: const EdgeInsets.all(32),
                         child: Center(
@@ -592,17 +627,21 @@ class _ClientsTabState extends State<_ClientsTab> {
                 onRefresh: _refresh,
                 child: ListView.builder(
                   padding: const EdgeInsets.all(16),
-                  itemCount: establishments.length,
-                  itemBuilder: (context, index) => _EstablishmentCard(
-                    establishment: establishments[index],
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => EstablishmentDetailScreen(
-                          establishment: establishments[index],
+                  itemCount: establishments.length + 1,
+                  itemBuilder: (context, index) {
+                    if (index == 0) return _pendingSection;
+                    final establishment = establishments[index - 1];
+                    return _EstablishmentCard(
+                      establishment: establishment,
+                      onTap: () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => EstablishmentDetailScreen(
+                            establishment: establishment,
+                          ),
                         ),
                       ),
-                    ),
-                  ),
+                    );
+                  },
                 ),
               );
             },
@@ -720,4 +759,159 @@ String formatCreatedAt(DateTime dateTime) {
   String two(int value) => value.toString().padLeft(2, '0');
   return '${two(local.day)}.${two(local.month)}.${local.year}, '
       '${two(local.hour)}:${two(local.minute)}';
+}
+
+/// Новые регистрации клиентов, ждущие подтверждения: кто, какое
+/// заведение, контакты, кнопки "Подтвердить" / "Отклонить". Пока
+/// регистрация не подтверждена, клиент видит экран ожидания.
+class _PendingRegistrations extends StatefulWidget {
+  const _PendingRegistrations({super.key, required this.onChanged});
+
+  final Future<void> Function() onChanged;
+
+  @override
+  State<_PendingRegistrations> createState() => _PendingRegistrationsState();
+}
+
+class _PendingRegistrationsState extends State<_PendingRegistrations> {
+  final _repository = RegistrationRepository();
+  late Future<List<PendingRegistration>> _future = _repository.fetchPending();
+  final _busy = <String>{};
+
+  Future<void> _decide(PendingRegistration registration, bool approve) async {
+    final l10n = context.l10n;
+    if (!approve) {
+      final confirmed = await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          content: Text(l10n.rejectRegistrationConfirm),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.technicianCancelButton),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.rejectButton),
+            ),
+          ],
+        ),
+      );
+      if (confirmed != true || !mounted) return;
+    }
+
+    setState(() => _busy.add(registration.profileId));
+    try {
+      if (approve) {
+        await _repository.approve(registration.profileId);
+      } else {
+        await _repository.reject(registration.profileId);
+      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+        content: Text(approve ? l10n.registrationApprovedSnack : l10n.registrationRejectedSnack),
+      ));
+      setState(() => _future = _repository.fetchPending());
+      await widget.onChanged();
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(l10n.registrationActionError)),
+      );
+    } finally {
+      if (mounted) setState(() => _busy.remove(registration.profileId));
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+
+    return FutureBuilder<List<PendingRegistration>>(
+      future: _future,
+      builder: (context, snapshot) {
+        final pending = snapshot.data ?? const [];
+        if (pending.isEmpty) return const SizedBox.shrink();
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8, left: 4),
+                child: Text(
+                  '${l10n.pendingRegistrationsTitle} · ${pending.length}',
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: theme.colorScheme.secondary,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              for (final registration in pending)
+                Card(
+                  margin: const EdgeInsets.only(bottom: 8),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    side: BorderSide(color: theme.colorScheme.secondary, width: 1.5),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          registration.establishmentName ?? '—',
+                          style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                        ),
+                        if (registration.establishmentIco != null)
+                          Text('IČO: ${registration.establishmentIco}', style: theme.textTheme.bodySmall),
+                        if (registration.establishmentAddress != null)
+                          Text(registration.establishmentAddress!, style: theme.textTheme.bodySmall),
+                        const SizedBox(height: 6),
+                        Text(
+                          [
+                            if (registration.fullName != null) registration.fullName!,
+                            if (registration.email != null) registration.email!,
+                            if (registration.phone != null) registration.phone!,
+                          ].join(' · '),
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                        Text(
+                          l10n.requestCreatedAt(formatCreatedAt(registration.createdAt)),
+                          style: theme.textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 10),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: FilledButton(
+                                onPressed: _busy.contains(registration.profileId)
+                                    ? null
+                                    : () => _decide(registration, true),
+                                child: Text(l10n.approveButton),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: _busy.contains(registration.profileId)
+                                    ? null
+                                    : () => _decide(registration, false),
+                                child: Text(l10n.rejectButton),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }

@@ -863,4 +863,49 @@ class AppLocalizationsRu extends AppLocalizations {
   String requestCreatedAt(String date) {
     return 'Создана: $date';
   }
+
+  @override
+  String get pendingApprovalTitle => 'Регистрация ждёт подтверждения';
+
+  @override
+  String get pendingApprovalText => 'Спасибо за регистрацию! Мы проверим ваш аккаунт. Как только подтвердим, вы сможете пользоваться приложением.';
+
+  @override
+  String get pendingApprovalCheck => 'Проверить снова';
+
+  @override
+  String get pendingApprovalStillWaiting => 'Регистрация пока ждёт подтверждения';
+
+  @override
+  String get registrationRejectedTitle => 'Регистрация отклонена';
+
+  @override
+  String get registrationRejectedText => 'Пожалуйста, свяжитесь с нами для уточнения.';
+
+  @override
+  String get callUsButton => 'Позвонить нам';
+
+  @override
+  String get signOutButton => 'Выйти';
+
+  @override
+  String get pendingRegistrationsTitle => 'Ждут подтверждения';
+
+  @override
+  String get approveButton => 'Подтвердить';
+
+  @override
+  String get rejectButton => 'Отклонить';
+
+  @override
+  String get rejectRegistrationConfirm => 'Отклонить эту регистрацию?';
+
+  @override
+  String get registrationApprovedSnack => 'Регистрация подтверждена';
+
+  @override
+  String get registrationRejectedSnack => 'Регистрация отклонена';
+
+  @override
+  String get registrationActionError => 'Не удалось выполнить действие';
 }
