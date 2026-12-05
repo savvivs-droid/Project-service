@@ -279,9 +279,7 @@ class _RequestsTabState extends State<_RequestsTab> {
                 return RefreshIndicator(
                   onRefresh: _refresh,
                   child: ListView(
-                    padding: const EdgeInsets.all(16),
                     children: [
-                      _pendingSection,
                       Padding(
                         padding: const EdgeInsets.all(32),
                         child: Center(
